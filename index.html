@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trắc Nghiệm Nghiệp Vụ Nhà Hàng</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .option-selected { border-color: #f97316; background-color: #fff7ed; color: #7c2d12; font-weight: 500; }
+        .option-default { border-color: transparent; background-color: #f9fafb; color: #374151; }
+        .option-default:hover { background-color: #f3f4f6; }
+        
+        .correct-answer { background-color: #dcfce7; border-color: #86efac; color: #14532d; font-weight: bold; }
+        .wrong-answer { background-color: #fee2e2; border-color: #fca5a5; color: #7f1d1d; text-decoration: line-through; }
+        .missed-answer { border: 1px dashed #ef4444; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen selection:bg-orange-200 text-gray-800">
+
+    <!-- Navbar -->
+    <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="bg-orange-600 p-1.5 rounded-lg">
+                    <i data-lucide="utensils" class="text-white w-5 h-5"></i>
+                </div>
+                <span class="font-bold text-xl text-gray-800 tracking-tight">F&B Training</span>
+            </div>
+            <div id="status-indicator" class="hidden md:block text-sm font-medium text-gray-500 hidden">
+                Đang làm bài...
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main class="max-w-6xl mx-auto px-4 py-8">
+        
+        <!-- 1. Welcome Screen -->
+        <div id="welcome-screen" class="text-center space-y-8 fade-in p-8">
+            <div class="flex justify-center mb-6">
+                <div class="bg-orange-100 p-6 rounded-full">
+                    <i data-lucide="chef-hat" class="text-orange-600 w-16 h-16"></i>
+                </div>
+            </div>
+            <h1 class="text-4xl font-bold text-gray-800 mb-4">Nhập Môn Nhà Hàng</h1>
+            <p class="text-xl text-gray-600 max-w-2xl mx-auto">
+                Bài kiểm tra năng lực dành cho nhân viên mới (New Hire Orientation).
+                Bao gồm 60 câu hỏi về Nghiệp vụ bàn, Vệ sinh an toàn thực phẩm, và Kỹ năng giao tiếp.
+            </p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto mt-8">
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center gap-3">
+                    <i data-lucide="book-open" class="text-blue-500"></i>
+                    <div class="text-left">
+                        <p class="font-bold text-gray-800">60 Câu hỏi</p>
+                        <p class="text-sm text-gray-500">Toàn diện</p>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center gap-3">
+                    <i data-lucide="utensils" class="text-green-500"></i>
+                    <div class="text-left">
+                        <p class="font-bold text-gray-800">Đa dạng</p>
+                        <p class="text-sm text-gray-500">Service & Setup</p>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center gap-3">
+                    <i data-lucide="refresh-cw" class="text-purple-500"></i>
+                    <div class="text-left">
+                        <p class="font-bold text-gray-800">Review</p>
+                        <p class="text-sm text-gray-500">Xem lại lỗi sai</p>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="startQuiz()" class="mt-12 bg-orange-600 hover:bg-orange-700 text-white text-xl font-bold py-4 px-12 rounded-full shadow-lg transform transition hover:scale-105">
+                Bắt đầu làm bài
+            </button>
+        </div>
+
+        <!-- 2. Quiz Screen -->
+        <div id="quiz-screen" class="max-w-4xl mx-auto hidden fade-in">
+            <!-- Header Progress -->
+            <div class="mb-6 flex justify-between items-center bg-white p-4 rounded-lg shadow-sm">
+                <div>
+                    <span class="text-sm font-bold text-gray-500 uppercase tracking-wider">Trang</span>
+                    <span id="page-indicator" class="text-2xl font-bold text-orange-600 ml-2">1/1</span>
+                </div>
+                <div class="text-right">
+                    <span class="text-sm text-gray-500">Đã làm: </span>
+                    <span id="answered-count" class="font-bold text-gray-800">0/60</span>
+                </div>
+            </div>
+
+            <!-- Questions Container -->
+            <div id="questions-container" class="space-y-6">
+                <!-- Questions will be injected here via JS -->
+            </div>
+
+            <!-- Pagination & Submit -->
+            <div class="mt-8 flex justify-between items-center pb-12">
+                <button id="btn-prev" onclick="changePage(-1)" class="flex items-center gap-2 px-6 py-3 rounded-lg font-bold bg-gray-200 text-gray-700 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i> Quay lại
+                </button>
+
+                <button id="btn-next" onclick="changePage(1)" class="flex items-center gap-2 bg-gray-800 text-white px-6 py-3 rounded-lg font-bold hover:bg-gray-900">
+                    Trang tiếp theo <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+
+                <button id="btn-submit" onclick="submitQuiz()" class="hidden flex items-center gap-2 bg-green-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-green-700 shadow-lg">
+                    NỘP BÀI <i data-lucide="check-circle" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. Results Screen -->
+        <div id="results-screen" class="max-w-4xl mx-auto pb-12 hidden fade-in">
+            <div class="bg-white rounded-2xl shadow-lg overflow-hidden mb-8">
+                <div id="score-header" class="p-8 text-center text-white">
+                    <i data-lucide="trophy" class="mx-auto mb-4 text-white opacity-90 w-16 h-16"></i>
+                    <h2 class="text-3xl font-bold mb-2">Kết quả của bạn</h2>
+                    <div id="score-percentage" class="text-6xl font-black mb-4">0%</div>
+                    <p id="score-text" class="text-xl opacity-90">Đúng 0 / 60 câu</p>
+                    <p id="score-message" class="mt-4 font-bold bg-white/20 inline-block px-6 py-2 rounded-full"></p>
+                </div>
+
+                <div class="p-8">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+                        <i data-lucide="book-open" class="text-orange-600"></i> Xem lại chi tiết đáp án
+                    </h3>
+                    
+                    <div id="review-container" class="space-y-6">
+                        <!-- Review items will be injected here -->
+                    </div>
+                </div>
+                
+                <div class="p-6 bg-gray-50 border-t flex justify-center">
+                    <button onclick="restartQuiz()" class="flex items-center gap-2 bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-8 rounded-full shadow-lg">
+                        <i data-lucide="refresh-cw" class="w-5 h-5"></i> Làm lại bài thi
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // --- DATA ---
+        const questions = [
+            // --- PHẦN 1 ---
+            { id: 1, category: "Quy trình phục vụ", question: "Quy tắc phục vụ thức ăn chuẩn là gì?", options: ["Vào bên trái, ra bên phải", "Vào bên phải, ra bên trái", "Vào bên phải, ra bên phải", "Tùy thuận tay nhân viên"], correct: 0 },
+            { id: 2, category: "Quy trình phục vụ", question: "Khi rót rượu vang hoặc nước, nhân viên nên đứng ở phía nào của khách?", options: ["Phía trước mặt", "Phía bên trái", "Phía bên phải", "Phía sau lưng"], correct: 2 },
+            { id: 3, category: "Quy trình phục vụ", question: "Thứ tự ưu tiên phục vụ (Order of Service) nào là đúng?", options: ["Nam giới -> Trẻ em -> Phụ nữ -> Chủ tiệc", "Trẻ em -> Phụ nữ -> Người lớn tuổi -> Nam giới -> Chủ tiệc", "Chủ tiệc -> Phụ nữ -> Trẻ em", "Ai đến trước phục vụ trước"], correct: 1 },
+            { id: 4, category: "Quy trình phục vụ", question: "Khi khách bước vào nhà hàng, nhân viên nên làm gì đầu tiên?", options: ["Hỏi khách đi mấy người", "Mỉm cười, chào khách và giao tiếp bằng mắt", "Đưa thực đơn ngay", "Dẫn khách vào bàn trống bất kỳ"], correct: 1 },
+            { id: 5, category: "Quy trình phục vụ", question: "Nguyên tắc '3 phút' (3-minute check) sau khi khách nhận món dùng để làm gì?", options: ["Để dọn dĩa bẩn", "Để hỏi khách về chất lượng món ăn và sự hài lòng", "Để tính tiền", "Để mời khách gọi thêm món"], correct: 1 },
+            { id: 6, category: "Quy trình phục vụ", question: "Khi dọn dĩa bẩn (Clear plates), nhân viên nên thực hiện từ phía nào?", options: ["Phía bên trái", "Phía bên phải", "Phía đối diện", "Bất kỳ phía nào trống"], correct: 1 },
+            { id: 7, category: "Quy trình phục vụ", question: "Quy tắc cầm ly rượu vang đúng cách khi phục vụ là gì?", options: ["Cầm vào miệng ly", "Cầm vào bầu ly", "Cầm vào chân ly hoặc đế ly", "Cầm bằng cả hai tay ôm ly"], correct: 2 },
+            { id: 8, category: "Quy trình phục vụ", question: "Khi khách gọi món (Order), nhân viên cần làm gì để tránh sai sót?", options: ["Ghi chép nhanh", "Nhắc lại (Repeat) order xác nhận với khách", "Nhớ trong đầu", "Hỏi đầu bếp có món đó không"], correct: 1 },
+            { id: 9, category: "Quy trình phục vụ", question: "Open-handed service (Phục vụ mở rộng tay) nghĩa là gì?", options: ["Luôn dùng 2 tay", "Không bao giờ dùng cánh tay cắt ngang mặt khách", "Mở rộng tay xin tiền tip", "Vung tay thoải mái khi đi lại"], correct: 1 },
+            { id: 10, category: "Quy trình phục vụ", question: "Khi khách đang dùng bữa, nếu muốn châm thêm nước, bạn nên nói gì?", options: ["Rót luôn không cần hỏi", "Xin phép khách trước khi rót", "Đợi khách gọi mới rót", "Lấy ly đi chỗ khác rót"], correct: 1 },
+            { id: 11, category: "Quy trình phục vụ", question: "Khi đưa thực đơn (Menu) cho khách, nên đưa ở trạng thái nào?", options: ["Đóng kín", "Mở sẵn ở trang đầu tiên hoặc trang món đặc biệt", "Cuộn tròn", "Đặt úp xuống bàn"], correct: 1 },
+            { id: 12, category: "Quy trình phục vụ", question: "Dao ăn thịt (Steak knife) khác dao thường ở điểm nào?", options: ["Lưỡi cùn hơn", "Lưỡi có răng cưa sắc bén và nhọn hơn", "Kích thước nhỏ hơn", "Làm bằng nhựa"], correct: 1 },
+            { id: 13, category: "Quy trình phục vụ", question: "Khăn ăn (Napkin) của khách bị rơi xuống đất, nhân viên nên làm gì?", options: ["Nhặt lên và đưa lại cho khách", "Lờ đi", "Chủ động nhặt lên, cất đi và thay thế bằng một chiếc khăn sạch mới", "Bảo khách tự nhặt"], correct: 2 },
+            { id: 14, category: "Quy trình phục vụ", question: "Thuật ngữ 'Upselling' trong nhà hàng nghĩa là gì?", options: ["Tăng giá món ăn", "Bán hàng giá cao cho khách không để ý", "Gợi ý khách dùng món/dịch vụ cao cấp hơn hoặc thêm món phụ để tăng trải nghiệm", "Bán hàng tồn kho"], correct: 2 },
+            { id: 15, category: "Quy trình phục vụ", question: "Trước khi thanh toán, nhân viên cần làm gì với hóa đơn?", options: ["Đưa ngay cho khách", "Kiểm tra kỹ các món đã gọi và giá tiền để tránh sai sót", "Nhờ thu ngân kiểm tra hộ", "Hỏi khách ăn hết bao nhiêu"], correct: 1 },
+            
+            // --- PHẦN 2 ---
+            { id: 16, category: "Setup & Dụng cụ", question: "Trong setup kiểu Âu (À la carte), dao được đặt ở đâu?", options: ["Bên trái dĩa nền", "Bên phải dĩa nền, lưỡi dao quay vào trong", "Bên phải dĩa nền, lưỡi dao quay ra ngoài", "Đặt ngang phía trên dĩa"], correct: 1 },
+            { id: 17, category: "Setup & Dụng cụ", question: "Dĩa ăn bánh mì (B&B plate) thường nằm ở vị trí nào?", options: ["Bên phải bộ nĩa", "Bên trái bộ nĩa", "Ngay chính giữa", "Góc trên bên phải"], correct: 1 },
+            { id: 18, category: "Setup & Dụng cụ", question: "Ly nước (Water goblet) được đặt ở vị trí nào?", options: ["Phía trên đầu mũi dao chính", "Phía trên đầu nĩa chính", "Góc trái bàn", "Giữa bàn"], correct: 0 },
+            { id: 19, category: "Setup & Dụng cụ", question: "Khoảng cách tiêu chuẩn từ mép bàn đến cán dao/nĩa là bao nhiêu?", options: ["Sát mép bàn", "2cm (khoảng 1 đốt ngón tay cái)", "5cm", "10cm"], correct: 1 },
+            { id: 20, category: "Setup & Dụng cụ", question: "Dụng cụ nào được dùng để ăn súp Âu?", options: ["Muỗng tròn (Soup spoon)", "Muỗng dài (Iced tea spoon)", "Muỗng tráng miệng", "Nĩa"], correct: 0 },
+            { id: 21, category: "Setup & Dụng cụ", question: "Khăn trải bàn (Table cloth) nên phủ xuống chân bàn bao nhiêu là đẹp (đối với bàn ăn thường)?", options: ["Chạm đất", "10-15cm", "20-30cm (vừa chạm ghế)", "Không cần phủ xuống"], correct: 2 },
+            { id: 22, category: "Setup & Dụng cụ", question: "Hũ muối và tiêu: Hũ nào thường có nhiều lỗ hơn?", options: ["Hũ tiêu", "Hũ muối", "Bằng nhau", "Tùy nhà hàng"], correct: 0 },
+            { id: 23, category: "Setup & Dụng cụ", question: "Khi setup bàn tiệc Buffet, dụng cụ ăn uống (dao, muỗng, nĩa) thường đặt ở đâu?", options: ["Trên từng bàn ăn của khách", "Cuối quầy buffet", "Đầu quầy buffet", "Khách tự mang theo"], correct: 0 },
+            { id: 24, category: "Setup & Dụng cụ", question: "Loại ly nào dùng để phục vụ rượu Champagne?", options: ["Ly bầu to (Bordeaux)", "Ly thon dài (Flute)", "Ly thấp (Rock)", "Ly shot"], correct: 1 },
+            { id: 25, category: "Setup & Dụng cụ", question: "Dao cắt bơ (Butter knife) được đặt ở đâu?", options: ["Bên cạnh dao chính", "Trên dĩa bánh mì (B&B plate)", "Bên cạnh nĩa chính", "Cắm vào thố bơ"], correct: 1 },
+            { id: 26, category: "Setup & Dụng cụ", question: "Cruet set là gì?", options: ["Bộ dụng cụ ăn hải sản", "Bộ lọ gia vị (muối, tiêu, giấm, dầu) trên bàn", "Bộ ly uống rượu", "Khăn ăn gấp hình tháp"], correct: 1 },
+            { id: 27, category: "Setup & Dụng cụ", question: "Molton (tấm lót bàn) có tác dụng gì?", options: ["Trang trí", "Thấm hút, giảm tiếng ồn khi đặt đồ và giữ khăn bàn không bị trượt", "Lau miệng", "Che vết bẩn"], correct: 1 },
+            { id: 28, category: "Setup & Dụng cụ", question: "Lazy Susan là gì?", options: ["Một loại món tráng miệng", "Mâm xoay trên bàn tiệc tròn (thường thấy ở nhà hàng Hoa)", "Tên một loại cocktail", "Dụng cụ mở rượu"], correct: 1 },
+            { id: 29, category: "Setup & Dụng cụ", question: "Decanter là dụng cụ dùng để làm gì?", options: ["Lọc cặn rượu vang và giúp rượu 'thở'", "Đựng nước đá", "Pha chế cocktail", "Đựng tăm"], correct: 0 },
+            { id: 30, category: "Setup & Dụng cụ", question: "Khăn ăn (Napkin) của khách gấp hình gì là trang trọng và phổ biến nhất?", options: ["Hình con thiên nga", "Hình quạt đứng", "Hình tam giác hoặc chữ nhật gọn gàng", "Hình hoa hồng"], correct: 2 },
+            
+            // --- PHẦN 3 ---
+            { id: 31, category: "Vệ sinh & An toàn", question: "Nhiệt độ vùng nguy hiểm (Danger Zone) mà vi khuẩn phát triển mạnh nhất là bao nhiêu?", options: ["0°C - 100°C", "5°C - 60°C", "20°C - 30°C", "-18°C - 0°C"], correct: 1 },
+            { id: 32, category: "Vệ sinh & An toàn", question: "Quy tắc FIFO trong lưu trữ thực phẩm nghĩa là gì?", options: ["First In, First Out (Nhập trước, Xuất trước)", "Fast In, Fast Out", "Fresh In, Fresh Out", "First In, Last Out"], correct: 0 },
+            { id: 33, category: "Vệ sinh & An toàn", question: "Nhiễm chéo (Cross-contamination) là gì?", options: ["Vi khuẩn lây từ thực phẩm sống sang thực phẩm chín", "Pha trộn hai món ăn", "Khách hàng đổi món cho nhau", "Nấu chín quá kỹ"], correct: 0 },
+            { id: 34, category: "Vệ sinh & An toàn", question: "Khi nhân viên bị đứt tay hoặc có vết thương hở, cần làm gì?", options: ["Tiếp tục làm việc bình thường", "Băng kín vết thương bằng gạc không thấm nước và đeo găng tay", "Chỉ cần rửa nước", "Nghỉ việc"], correct: 1 },
+            { id: 35, category: "Vệ sinh & An toàn", question: "Tay cần được rửa trong bao lâu là tối thiểu?", options: ["5 giây", "10 giây", "20 giây (bằng thời gian hát Happy Birthday 2 lần)", "1 phút"], correct: 2 },
+            { id: 36, category: "Vệ sinh & An toàn", question: "Thớt màu ĐỎ thường được quy định dùng cho loại thực phẩm nào?", options: ["Rau củ", "Thịt sống", "Hải sản", "Thịt chín"], correct: 1 },
+            { id: 37, category: "Vệ sinh & An toàn", question: "Thớt màu XANH LÁ thường dùng cho?", options: ["Thịt sống", "Rau củ quả", "Bánh mì", "Cá"], correct: 1 },
+            { id: 38, category: "Vệ sinh & An toàn", question: "Khi bưng bê đồ nóng, nhân viên cần lưu ý gì?", options: ["Chạy thật nhanh", "Cảnh báo đồng nghiệp và khách ('Hot, behind you' / 'Nước sôi')", "Giấu đi", "Đặt xuống đất"], correct: 1 },
+            { id: 39, category: "Vệ sinh & An toàn", question: "Ly bị sứt miệng (chipped glass) phải xử lý thế nào?", options: ["Tiếp tục dùng nếu vết sứt nhỏ", "Mài lại rồi dùng", "Loại bỏ ngay lập tức để đảm bảo an toàn", "Dùng cho nhân viên uống"], correct: 2 },
+            { id: 40, category: "Vệ sinh & An toàn", question: "Không nên đeo trang sức nào khi phục vụ/làm bếp?", options: ["Đồng hồ đơn giản", "Nhẫn trơn (nhẫn cưới)", "Nhẫn có hột đính đá cầu kỳ, vòng tay rườm rà", "Kính cận"], correct: 2 },
+            { id: 41, category: "Vệ sinh & An toàn", question: "Thực phẩm đã rã đông thì?", options: ["Có thể cấp đông lại", "Không được cấp đông lại, phải chế biến ngay", "Để tủ mát 1 tuần", "Mang ra phơi nắng"], correct: 1 },
+            { id: 42, category: "Vệ sinh & An toàn", question: "Dị ứng thực phẩm (Food Allergy) nguy hiểm như thế nào?", options: ["Chỉ gây ngứa nhẹ", "Có thể gây sốc phản vệ và tử vong", "Làm khách không ngon miệng", "Không quan trọng"], correct: 1 },
+            { id: 43, category: "Vệ sinh & An toàn", question: "Tóc của nhân viên phục vụ/bếp cần phải thế nào?", options: ["Thả tự nhiên", "Nhuộm màu sặc sỡ", "Gọn gàng, buộc cao hoặc đội mũ che kín", "Để mái dài che mắt"], correct: 2 },
+            { id: 44, category: "Vệ sinh & An toàn", question: "Hóa chất vệ sinh (nước lau kính, tẩy rửa) nên để đâu?", options: ["Cạnh khu sơ chế thực phẩm", "Dưới bồn rửa chén", "Khu vực riêng biệt, có dán nhãn, xa thực phẩm", "Trên bàn bếp"], correct: 2 },
+            { id: 45, category: "Vệ sinh & An toàn", question: "Đâu là dấu hiệu thực phẩm bị hỏng?", options: ["Màu sắc tươi sáng", "Mùi chua, nhớt, đổi màu", "Bao bì nguyên vẹn", "Còn hạn sử dụng"], correct: 1 },
+            
+            // --- PHẦN 4 ---
+            { id: 46, category: "Đồ uống & Giao tiếp", question: "Rượu vang đỏ thường được phục vụ ở nhiệt độ nào?", options: ["Rất lạnh (4-6°C)", "Lạnh (8-10°C)", "Nhiệt độ phòng mát (16-18°C)", "Nóng ấm"], correct: 2 },
+            { id: 47, category: "Đồ uống & Giao tiếp", question: "Espresso là gì?", options: ["Cà phê sữa đá", "Cà phê đen pha máy, đậm đặc, có lớp crema", "Cà phê pha phin", "Trà sữa"], correct: 1 },
+            { id: 48, category: "Đồ uống & Giao tiếp", question: "Khi khách phàn nàn món ăn mặn, bước đầu tiên là gì?", options: ["Cãi lại khách vì đầu bếp nấu theo công thức", "Xin lỗi chân thành và lắng nghe (L.A.S.T)", "Đổ lỗi cho bếp", "Gọi bảo vệ"], correct: 1 },
+            { id: 49, category: "Đồ uống & Giao tiếp", question: "Nguyên tắc L.A.S.T trong xử lý phàn nàn là viết tắt của?", options: ["Listen - Argue - Solve - Thank", "Listen - Apologize - Solve - Thank", "Look - Ask - Smile - Talk", "Leave - Ask - Shout - Thank"], correct: 1 },
+            { id: 50, category: "Đồ uống & Giao tiếp", question: "Rượu vang trắng thường dùng kèm với món nào?", options: ["Thịt bò nướng", "Hải sản, thịt gia cầm", "Thịt cừu", "Phô mai đậm vị"], correct: 1 },
+            { id: 51, category: "Đồ uống & Giao tiếp", question: "Cocktail 'Mojito' có thành phần chính là gì?", options: ["Rum, Chanh, Bạc hà, Đường, Soda", "Vodka, Cam", "Whisky, Chanh", "Gin, Tonic"], correct: 0 },
+            { id: 52, category: "Đồ uống & Giao tiếp", question: "Khi khách gọi món mà nhà hàng đã hết, bạn nói sao?", options: ["Hết rồi ạ", "Món đó dở lắm đừng ăn", "Xin lỗi quý khách, món này hôm nay tạm ngưng phục vụ, em xin phép gợi ý món tương tự rất ngon ạ", "Đi chỗ khác ăn đi"], correct: 2 },
+            { id: 53, category: "Đồ uống & Giao tiếp", question: "Khai vị (Appetizer) thường là món gì?", options: ["Món ăn nhẹ, kích thích vị giác đầu bữa", "Món chính nhiều đạm", "Món ngọt cuối bữa", "Rượu mạnh"], correct: 0 },
+            { id: 54, category: "Đồ uống & Giao tiếp", question: "Medium Rare (Chín vừa) đối với bò bít tết có đặc điểm gì?", options: ["Chín kỹ hoàn toàn", "Bên ngoài cháy xém, bên trong đỏ tươi (75% đỏ)", "Bên ngoài chín, bên trong hồng đỏ, mọng nước (50% đỏ)", "Sống nguyên"], correct: 2 },
+            { id: 55, category: "Đồ uống & Giao tiếp", question: "Khi khách để dao nĩa song song (4 giờ hoặc 6 giờ) trên dĩa, nghĩa là gì?", options: ["Khách đang nghỉ tay", "Khách đã dùng xong bữa", "Khách muốn gọi thêm", "Khách chê món ăn"], correct: 1 },
+            { id: 56, category: "Đồ uống & Giao tiếp", question: "Khi khách để dao nĩa chéo nhau (hình chữ X hoặc nón), nghĩa là gì?", options: ["Khách đã dùng xong", "Khách đang tạm nghỉ, chưa ăn xong", "Khách muốn thanh toán", "Khách ghét món ăn"], correct: 1 },
+            { id: 57, category: "Đồ uống & Giao tiếp", question: "Body Language (Ngôn ngữ cơ thể) quan trọng nhất khi phục vụ là gì?", options: ["Khoanh tay trước ngực", "Nụ cười và ánh mắt thân thiện", "Chống nạnh", "Nhìn đồng hồ liên tục"], correct: 1 },
+            { id: 58, category: "Đồ uống & Giao tiếp", question: "Phí dịch vụ (Service Charge) thường là bao nhiêu %?", options: ["2% ", "5% (phổ biến)", "20%", "50%"], correct: 1 },
+            { id: 59, category: "Đồ uống & Giao tiếp", question: "Món 'Signature' của nhà hàng là gì?", options: ["Món rẻ nhất", "Món ế nhất", "Món đặc trưng, tiêu biểu nhất của đầu bếp/nhà hàng", "Món tráng miệng"], correct: 2 },
+            { id: 60, category: "Đồ uống & Giao tiếp", question: "Chào tạm biệt khách như thế nào là đúng?", options: ["Im lặng dọn bàn", "Cảm ơn và hẹn gặp lại quý khách", "Đưa hóa đơn rồi đi ngay", "Xin tiền tip"], correct: 1 },
+        ];
+
+        // --- STATE ---
+        let userAnswers = {};
+        let currentPage = 0;
+        const questionsPerPage = 10;
+        const totalPages = Math.ceil(questions.length / questionsPerPage);
+
+        // --- DOM ELEMENTS ---
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const questionsContainer = document.getElementById('questions-container');
+        const pageIndicator = document.getElementById('page-indicator');
+        const answeredCount = document.getElementById('answered-count');
+        const statusIndicator = document.getElementById('status-indicator');
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+        const btnSubmit = document.getElementById('btn-submit');
+
+        // --- INIT ---
+        lucide.createIcons();
+
+        // --- FUNCTIONS ---
+
+        function startQuiz() {
+            welcomeScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            statusIndicator.classList.remove('hidden');
+            currentPage = 0;
+            userAnswers = {};
+            renderPage();
+            window.scrollTo(0, 0);
+        }
+
+        function renderPage() {
+            const start = currentPage * questionsPerPage;
+            const end = Math.min(start + questionsPerPage, questions.length);
+            const currentQuestions = questions.slice(start, end);
+
+            questionsContainer.innerHTML = ''; // Clear current
+
+            currentQuestions.forEach((q) => {
+                const questionEl = document.createElement('div');
+                questionEl.className = "bg-white p-6 rounded-xl shadow-sm border-l-4 border-orange-500";
+                
+                let optionsHtml = '';
+                q.options.forEach((opt, idx) => {
+                    const isSelected = userAnswers[q.id] === idx;
+                    const optionClass = isSelected ? 'option-selected' : 'option-default';
+                    const iconClass = isSelected ? 'bg-orange-500 border-orange-500 text-white' : 'border-gray-400';
+                    const innerDot = isSelected ? '<div class="w-2 h-2 bg-white rounded-full"></div>' : '';
+
+                    optionsHtml += `
+                        <button onclick="selectAnswer(${q.id}, ${idx})" class="w-full p-3 text-left rounded-lg transition border-2 flex items-center gap-3 ${optionClass}">
+                            <div class="w-5 h-5 rounded-full border flex items-center justify-center ${iconClass}">
+                                ${innerDot}
+                            </div>
+                            <span>${opt}</span>
+                        </button>
+                    `;
+                });
+
+                questionEl.innerHTML = `
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="bg-orange-50 text-orange-700 px-3 py-1 rounded-full text-xs font-bold uppercase">
+                            ${q.category}
+                        </span>
+                        <span class="text-gray-400 text-sm font-mono">#${q.id}</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-800 mb-4">${q.question}</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        ${optionsHtml}
+                    </div>
+                `;
+                questionsContainer.appendChild(questionEl);
+            });
+
+            // Update Pagination UI
+            pageIndicator.textContent = `${currentPage + 1}/${totalPages}`;
+            answeredCount.textContent = `${Object.keys(userAnswers).length}/60`;
+
+            btnPrev.disabled = currentPage === 0;
+            
+            if (currentPage === totalPages - 1) {
+                btnNext.classList.add('hidden');
+                btnSubmit.classList.remove('hidden');
+            } else {
+                btnNext.classList.remove('hidden');
+                btnSubmit.classList.add('hidden');
+            }
+            
+            lucide.createIcons();
+        }
+
+        function selectAnswer(qId, optIdx) {
+            userAnswers[qId] = optIdx;
+            // Re-render current page to update styling (simple approach)
+            // Ideally, just update classes, but this is fast enough for 10 items
+            renderPage();
+        }
+
+        function changePage(delta) {
+            const newPage = currentPage + delta;
+            if (newPage >= 0 && newPage < totalPages) {
+                currentPage = newPage;
+                renderPage();
+                window.scrollTo(0, 0);
+            }
+        }
+
+        function submitQuiz() {
+            quizScreen.classList.add('hidden');
+            statusIndicator.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+            calculateResults();
+            window.scrollTo(0, 0);
+        }
+
+        function calculateResults() {
+            let correctCount = 0;
+            questions.forEach(q => {
+                if (userAnswers[q.id] === q.correct) {
+                    correctCount++;
+                }
+            });
+
+            const percentage = Math.round((correctCount / questions.length) * 100);
+            
+            // Header Stats
+            const headerEl = document.getElementById('score-header');
+            const scoreMsg = document.getElementById('score-message');
+            const scorePct = document.getElementById('score-percentage');
+            const scoreTxt = document.getElementById('score-text');
+
+            scorePct.textContent = `${percentage}%`;
+            scoreTxt.textContent = `Đúng ${correctCount} / ${questions.length} câu`;
+
+            if (percentage >= 80) {
+                headerEl.className = "p-8 text-center bg-green-600 text-white";
+                scoreMsg.textContent = "Xuất sắc! Bạn đã sẵn sàng làm việc.";
+            } else if (percentage >= 50) {
+                headerEl.className = "p-8 text-center bg-yellow-500 text-white";
+                scoreMsg.textContent = "Khá tốt. Cần ôn lại một chút.";
+            } else {
+                headerEl.className = "p-8 text-center bg-red-500 text-white";
+                scoreMsg.textContent = "Chưa đạt. Hãy học kỹ lại kiến thức nhé.";
+            }
+
+            // Review Details
+            const reviewContainer = document.getElementById('review-container');
+            reviewContainer.innerHTML = '';
+
+            questions.forEach(q => {
+                const isCorrect = userAnswers[q.id] === q.correct;
+                const userSelected = userAnswers[q.id];
+                const containerClass = isCorrect ? "border-green-200 bg-green-50" : "border-red-200 bg-red-50";
+                const iconHtml = isCorrect 
+                    ? `<i data-lucide="check-circle" class="text-green-500 w-6 h-6"></i>` 
+                    : `<i data-lucide="x-circle" class="text-red-500 w-6 h-6"></i>`;
+                
+                const missedMsg = (!isCorrect && userSelected === undefined) 
+                    ? `<p class="text-red-500 text-sm mt-2 italic">* Bạn đã bỏ qua câu này</p>` 
+                    : '';
+
+                let optionsReview = '';
+                q.options.forEach((opt, idx) => {
+                    let style = "p-2 rounded text-sm ";
+                    if (idx === q.correct) {
+                        style += "correct-answer";
+                    } else if (idx === userSelected && !isCorrect) {
+                        style += "wrong-answer";
+                    } else {
+                        style += "text-gray-500 opacity-60";
+                    }
+                    
+                    optionsReview += `<div class="${style}"> ${String.fromCharCode(65 + idx)}. ${opt} </div>`;
+                });
+
+                const item = document.createElement('div');
+                item.className = `p-4 rounded-lg border ${containerClass}`;
+                item.innerHTML = `
+                    <div class="flex gap-3">
+                        <div class="mt-1">${iconHtml}</div>
+                        <div class="flex-1">
+                            <p class="font-bold text-gray-800 mb-2">Câu ${q.id}: ${q.question}</p>
+                            <div class="space-y-2">
+                                ${optionsReview}
+                            </div>
+                            ${missedMsg}
+                        </div>
+                    </div>
+                `;
+                reviewContainer.appendChild(item);
+            });
+            lucide.createIcons();
+        }
+
+        function restartQuiz() {
+            resultsScreen.classList.add('hidden');
+            welcomeScreen.classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+    </script>
+</body>
+</html>
